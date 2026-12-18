@@ -1,0 +1,60 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PartKhoj — The Missing Spare Part | Team Sineo, Junction 2027</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0f172a;color:#e2e8f0}
+header{padding:28px 20px 18px;max-width:980px;margin:auto}h1{margin:0;font-size:34px}h1 span{color:#38bdf8}
+.sub{color:#94a3b8;margin:8px 0 18px}.bar{display:flex;gap:10px;flex-wrap:wrap}
+input,select,button{padding:12px 14px;border-radius:12px;border:1px solid #334155;background:#1e293b;color:#e2e8f0;font-size:15px}
+input{flex:1;min-width:220px}button{background:#0284c7;border-color:#0284c7;cursor:pointer;font-weight:600}
+main{max-width:980px;margin:auto;padding:0 20px 40px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-top:18px}
+.card{background:#1e293b;border:1px solid #334155;border-radius:16px;padding:16px}.card h3{margin:0 0 6px;font-size:17px}
+.meta{color:#94a3b8;font-size:13px;line-height:1.6}.price{font-size:20px;font-weight:700;color:#38bdf8;margin:10px 0}
+.badge{display:inline-block;padding:3px 9px;border-radius:99px;font-size:12px;font-weight:700}.in{background:#14532d;color:#86efac}.low{background:#713f12;color:#fde68a}.out{background:#7f1d1d;color:#fca5a5}
+.card button{width:100%;margin-top:12px}button:disabled{background:#334155;border-color:#334155;cursor:not-allowed}
+section.panel{background:#111c33;border:1px dashed #334155;border-radius:16px;padding:18px;margin-top:26px}
+.panel .bar input{flex:1;min-width:140px}#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#14532d;color:#dcfce7;padding:14px 20px;border-radius:14px;display:none;max-width:92vw;text-align:center;box-shadow:0 10px 30px #0008}
+footer{color:#64748b;text-align:center;padding:20px;font-size:13px}
+</style></head><body>
+<header><h1>Part<span>Khoj</span> 🔧</h1>
+<p class="sub">Vehicle stuck for one small part? Find which Nagpur shop actually has it in stock — search, reserve, go. <b>Team Sineo · Junction 2027 Round 1</b></p>
+<div class="bar"><input id="q" placeholder="Search part, vehicle or part no. — try “brake”, “Activa”, “clutch”">
+<select id="stock"><option value="">All stock</option><option value="in">In stock only</option></select>
+<select id="sort"><option value="dist">Nearest first</option><option value="price">Cheapest first</option></select></div></header>
+<main><div id="count" class="meta"></div><div class="grid" id="grid"></div>
+<section class="panel"><h3 style="margin-top:0">🏪 Shopkeeper view — update your stock</h3>
+<p class="meta">This is the supply side: a shop adds a part and it appears in search instantly. That is how the network grows shop by shop.</p>
+<div class="bar"><input id="sPart" placeholder="Part name"><input id="sVehicle" placeholder="Vehicle"><input id="sPrice" type="number" placeholder="Price ₹"><input id="sShop" placeholder="Shop name, area"><button onclick="addPart()">Add to stock</button></div></section>
+</main><div id="toast"></div><footer>Prototype with demo seed data for Junction 2027 Round 1 — prices/stock are illustrative.</footer>
+<script>
+let parts=[
+["Brake pads (front)","Honda Activa 6G","BP-ACT6","Shree Auto Parts, Sitabuldi",1.2,349,14],
+["Clutch plate set","Maruti Swift","CP-SWFT","Nagpur Motors, Wardha Road",3.8,1850,4],
+["Chain sprocket kit","Bajaj Pulsar 150","CS-P150","SpeedZone Spares, Dharampeth",2.1,1299,9],
+["Air filter","Hyundai i20","AF-I20","City Car Care, Manish Nagar",5.4,549,0],
+["Spark plug (NGK)","TVS Jupiter","SP-JUP","Shree Auto Parts, Sitabuldi",1.2,199,32],
+["Shock absorber (rear)","Hero Splendor+","SA-SPL","Bharat Auto, Itwari",4.6,899,6],
+["Radiator hose","Tata Nexon","RH-NEX","Nagpur Motors, Wardha Road",3.8,649,3],
+["Brake disc","Royal Enfield Classic 350","BD-RE350","SpeedZone Spares, Dharampeth",2.1,2199,2],
+["Battery 12V 5Ah","Honda Activa 6G","BT-12V5","PowerPoint, Jaripatka",6.0,1450,11],
+["Headlamp bulb H4","Maruti Baleno","HL-H4","City Car Care, Manish Nagar",5.4,299,20],
+["Clutch cable","Bajaj Pulsar 150","CC-P150","Bharat Auto, Itwari",4.6,249,0],
+["Fuel pump","Hyundai Creta","FP-CRE","Nagpur Motors, Wardha Road",3.8,4250,2],
+["Mirror (right)","TVS Apache RTR","MR-APA","SpeedZone Spares, Dharampeth",2.1,449,8],
+["Tyre tube 17 inch","Hero Splendor+","TT-17","Shree Auto Parts, Sitabuldi",1.2,399,17],
+["Alternator belt","Toyota Innova","AB-INN","City Car Care, Manish Nagar",5.4,799,5],
+["Indicator lamp set","Honda Shine","IL-SHN","PowerPoint, Jaripatka",6.0,349,13]
+].map(a=>({name:a[0],vehicle:a[1],no:a[2],shop:a[3],dist:a[4],price:a[5],qty:a[6]}));
+const grid=document.getElementById('grid'),q=document.getElementById('q'),stock=document.getElementById('stock'),sort=document.getElementById('sort');
+function badge(p){return p.qty===0?'<span class="badge out">Out of stock</span>':p.qty<=3?'<span class="badge low">Only '+p.qty+' left</span>':'<span class="badge in">In stock · '+p.qty+'</span>'}
+function render(){let t=q.value.toLowerCase();let list=parts.filter(p=>(p.name+' '+p.vehicle+' '+p.no+' '+p.shop).toLowerCase().includes(t)&&(stock.value!=='in'||p.qty>0));
+list.sort((a,b)=>sort.value==='price'?a.price-b.price:a.dist-b.dist);
+document.getElementById('count').textContent=list.length+' result(s) near Nagpur';
+grid.innerHTML=list.map(p=>`<div class="card"><h3>${p.name}</h3><div class="meta">${p.vehicle} · Part ${p.no}<br>📍 ${p.shop} · ${p.dist} km · Open till 9 PM</div><div class="price">₹${p.price.toLocaleString('en-IN')}</div>${badge(p)}<button ${p.qty===0?'disabled':''} onclick="reserve('${p.no}')">${p.qty===0?'Notify me':'Reserve & pick up'}</button></div>`).join('')||'<p class="meta">No match — try another part or vehicle.</p>'}
+function toast(m){let el=document.getElementById('toast');el.textContent=m;el.style.display='block';setTimeout(()=>el.style.display='none',4200)}
+function reserve(no){let p=parts.find(x=>x.no===no);if(!p||p.qty===0)return;p.qty--;let code='PK-'+Math.floor(1000+Math.random()*9000);
+toast(`✅ Reserved: ${p.name} at ${p.shop}. Show code ${code} at the counter — held for 2 hours.`);render()}
+function addPart(){let n=sPart.value.trim(),v=sVehicle.value.trim(),pr=+sPrice.value,s=sShop.value.trim();
+if(!n||!v||!pr||!s){toast('Fill part, vehicle, price and shop first.');return}
+parts.unshift({name:n,vehicle:v,no:'NEW-'+Math.floor(100+Math.random()*900),shop:s,dist:1.0,price:pr,qty:5});q.value=n;render();toast('✅ Added — your part is now live in search.')}
+[q,stock,sort].forEach(el=>el.addEventListener('input',render));render();
+</script></body></html>
